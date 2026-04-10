@@ -1,3 +1,4 @@
+
 /**
  * Maxwell Noffsinger
  * Course: Java II
@@ -9,13 +10,14 @@
  */
 
 import java.util.LinkedList;
+import java.util.Iterator;
 
 public class MyHashMap<K, V> {
     // ── Inner entry class ─────────────────────────────────────────────────
     static class Entry<K, V> {
         K key;
         V value;
-
+        // ── Constructor ───────────────────────────────────────────────────
         Entry(K key, V value) {
             this.key   = key;
             this.value = value;
@@ -34,7 +36,15 @@ public class MyHashMap<K, V> {
         size  = 0;
     }
 
-    // ── Hash helper ───────────────────────────────────────────────────────
+    // 
+    /**
+     * ── Hash helper ───────────────────────────────────────────────────────
+     * 
+     * Makes a key into an index for the table
+     * 
+     * @param key the key to hash
+     * @return the hashcode for the key
+     */
     private int hash(K key) {
         // Keys must not be null
         return Math.abs(key.hashCode()) % table.length;
@@ -46,24 +56,27 @@ public class MyHashMap<K, V> {
      * 
      * puts a new entry into a hashtable
      * 
+     * Explain Why Question:                      /////////IMPORTANT////////
+     * We use .equals() to check the keys agaist each other because == sees if two objects point to the same place in memory but .equals() compars if they are equivalent.
+     * In a hashmap this is important because we don't want any equivalent objects and the objects in the map may not have == functionality.
+     * We use an iterator in remove because we need to be able to remove elements froma  linkedlist while iterating through it. 
+     * 
+     * 
      * @param key the key of the new entry
      * @param value the value of the new entry
      * @return null, unless a previous key had its value changed, then the old value is returned
      */
     public V put(K key, V value) {
         if (key == null) return null;
-        // TODO Step 1: compute the index using hash(key)
+        
         int index = this.hash(key);
         boolean alreadyExists = false;
         V oldValue = null;
-        // TODO Step 2: if table[index] is null, create a new LinkedList there
+        
         if (table[index] == null){
             table[index] = new LinkedList<Entry<K,V>>();
         }else{
-            // TODO Step 3: walk the list at table[index]
-            //   -- compare keys using .equals(), not ==
-            //   -- if an entry with the same key already exists, update its value
-            //      and return the OLD value (do not increment size)
+          
             for (Entry<K,V> item : table[index] ){
                 if (item.key.equals(key)){
                     alreadyExists = true;
@@ -73,8 +86,7 @@ public class MyHashMap<K, V> {
                 }
             }
         }
-        // TODO Step 4: no existing entry found -- add a new Entry to the
-        //   FRONT of the list (O(1) -- no traversal needed), increment size, return null
+      
         if (alreadyExists == false){
             table[index].addFirst( new Entry<K,V>(key, value));
             size++;
@@ -96,15 +108,14 @@ public class MyHashMap<K, V> {
      * @return the value associated with the key, null if the key doesn;t exist or if the value is null
      */
     public V get(K key) {
-        // TODO Step 1: compute the index using hash(key)
+        if (key == null) return null;
         int index = this.hash(key);
 
-        // TODO Step 2: if table[index] is null, return null (key not present)
+        
         if (table[index] == null){
             return null;
         }else{
-            // TODO Step 3: walk the list at table[index]
-            //   -- if an entry with a matching key is found, return its value
+
             for (Entry<K,V> item : table[index] ){
                 if (item.key.equals(key)){
                     return item.value;
@@ -114,13 +125,13 @@ public class MyHashMap<K, V> {
         }
         
 
-        // TODO Step 4: key was not in the list -- return null
+        
 
         return null; // replace this 
         // I did not replace it, if the function make sit to this point then it needs to return null
     }
 
-    // 
+    
     /**
      * ── containsKey ───────────────────────────────────────────────────────
      * 
@@ -130,10 +141,8 @@ public class MyHashMap<K, V> {
      * @return true if the key is present in the table, false otherwise
      */
     public boolean containsKey(K key) {
-        // TODO: return true if the key exists in the map, false otherwise
-        // Hint: get(key) returns null when the key is not present --
-        //   but what if a key IS present and its value is null?
-        //   Walk the list directly to be safe.
+        if (key==null) return false;
+
 
         for (LinkedList<Entry<K,V>> bucket : table){
             if (bucket == null){
@@ -147,9 +156,10 @@ public class MyHashMap<K, V> {
         }
 
         return false; // replace this
+        /////////////////////no
     }
 
-    // 
+     
     /**
      * ── remove ────────────────────────────────────────────────────────────
      * 
@@ -159,31 +169,50 @@ public class MyHashMap<K, V> {
      * @return the value of the removed entry, null if the key does not exist
      */
     public V remove(K key) {
-        // TODO Step 1: compute the index using hash(key)
+        if (key == null) return null;
+        
         int index = this.hash(key);
-        // TODO Step 2: if table[index] is null, return null (nothing to remove)
+        
         if (table[index] == null){
             return null;
         }
-        // TODO Step 3: walk the list at table[index]
-        //   -- compare keys using .equals(), not ==
-        //   -- if an entry with a matching key is found:
-        //      remove it from the list, decrement size, return its value
-        //   -- You cannot remove from a list inside a for-each loop.
-        //      Use an iterator: Iterator<Entry<K,V>> it = table[index].iterator()
-        //      then it.remove() when you find the match.
-
-        // TODO Step 4: key was not found -- return null
+        
+        V oldValue = null;
+        Iterator<Entry<K,V>> iter = table[index].iterator();
+        while (iter.hasNext()){
+            Entry<K,V> entry = iter.next();
+            if (entry.key.equals(key)){
+                oldValue = entry.value;
+                iter.remove();
+                this.size--;
+                return oldValue;
+            }
+        }
+        
 
         return null; // replace this
+        //                no
     }
 
-    // ── size ──────────────────────────────────────────────────────────────
+    /**
+     * ── size ──────────────────────────────────────────────────────────────
+     * 
+     * returns the number of objects in the hashmap, which should be correct from the put and remove functions
+     * 
+     * @return the size of the hashmap
+     */
     public int size() {
         return size;
     }
 
-    // ── isEmpty ───────────────────────────────────────────────────────────
+
+    /**
+     * ── isEmpty ───────────────────────────────────────────────────────────
+     * 
+     * determines if a hashmap is empty
+     * 
+     * @return true if the size is 0, false otherwise
+     */
     public boolean isEmpty() {
         return size == 0;
     }
